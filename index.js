@@ -3,6 +3,17 @@ import Database from 'better-sqlite3';
 import dotenv from 'dotenv';
 dotenv.config();
 
+// --- WEBSERVER FÜR RENDER (damit er nicht meckert "No open ports") ---
+import http from 'http';
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('NEBULA is online');
+});
+server.listen(process.env.PORT || 3000, () => {
+  console.log('Webserver laeuft auf Port', process.env.PORT || 3000);
+});
+// --- ENDE WEBSERVER ---
+
 const COLORS = { violet: 0x8B5CF6, dark: 0x0B0B10, green: 0x22C55E, red: 0xEF4444, yellow: 0xF59E0B };
 
 const PARALLEL_PROMPTS = [
@@ -34,7 +45,6 @@ function trackAudit(a){ auditLog.push({a,time:Date.now()}); while(auditLog[0] &&
 const nebulaEmbed = (o)=> new EmbedBuilder().setColor(o.color||COLORS.violet).setTitle(o.title||"").setDescription(o.desc||"").setFooter({text:"NEBULA • YOUR SPACE. YOUR PEOPLE."}).setTimestamp();
 const verifEmbed = ()=> new EmbedBuilder().setColor(COLORS.violet).setTitle("✦ Verifizierung").setDescription("**YOUR SPACE. YOUR PEOPLE.**\n\nKlicke auf **Verifizieren** unten.\nDu bekommst **Member** und alle Channels.").setTimestamp();
 
-// --- GEFIXTE COMMANDS - ALLE OPTIONEN HABEN JETZT EINE DESCRIPTION ---
 const commands = [
   new SlashCommandBuilder().setName("setup").setDescription("Richte NEBULA ein").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator),
   new SlashCommandBuilder().setName("verify-info").setDescription("Erklärt Verifizierung"),
