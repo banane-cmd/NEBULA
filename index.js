@@ -21,6 +21,7 @@ const PARALLEL_PROMPTS = [
   "Was wäre, wenn Memes plötzlich real werden?",
   "Was wäre, wenn du einen Tag unsichtbar wärst?",
   "Was wäre, wenn dein Leben gerade das Tutorial beendet hat?"
+  "Was Passiert Nach dem Tod?"
 ];
 const BAD_WORDS = ["hurensohn","bastard","wichser","fick dich","nigger","kys"];
 const db = new Database('nebula.db');
@@ -48,9 +49,7 @@ const TEAM_RANKS = ["Trial-Mod","Supporter","Mod","Head-Mod","Admin"];
 const INTEREST_ROLES = ["Gaming","Musik","Anime","Sport","Coding","Art","Filme","K-Pop","Fashion","Essen"];
 const PING_ROLES = ["Giveaway-Ping","Event-Ping","Ankuendigungs-Ping"];
 
-// 50 EMOJIS - Namen, Bot versucht sie zu erstellen, Fehler werden ignoriert
 const EMOJIS_50 = ["nebula","galaxy","sparkle","purpleheart","crown","fire","star","moon","diamond","magic","lachen","cry","wtf","sleep","angry","clown","skull","ghost","love","sus","bruh","ohno","yay","dead","awkward","gaming","controller","musik","headphone","anime","ramen","film","sport","ball","coding","pc","art","buch","essen","pizza","check","no","warn","ban","timeout","ticket","siren","lock","unlock","ping"];
-// 8 SOUNDBOARD SOUNDS
 const SOUNDS_8 = [
   {name:"Airhorn", emoji:"📢", url:"https://www.myinstants.com/media/sounds/airhorn.mp3"},
   {name:"Boom", emoji:"💥", url:"https://www.myinstants.com/media/sounds/vine-boom.mp3"},
@@ -101,7 +100,6 @@ async function addXP(userId, amount, channel){
     db.prepare("UPDATE levels SET xp=?, level=? WHERE user_id=?").run(newXp, newLevel, userId);
     if(newLevel > row.level && channel){
       await channel.send({embeds:[nebulaEmbed({color:COLORS.green, title:"🎉 Level Up!", desc:`<@${userId}> ist jetzt **Level ${newLevel}**! Weiter so!`})]}).catch(()=>{});
-      // Level-Rollen vergeben
       try{
         const guild = channel.guild;
         const member = await guild.members.fetch(userId).catch(()=>null);
@@ -132,7 +130,6 @@ client.once('ready', async ()=>{
     }catch(e){ console.log("Deploy Fehler:", e.message); }
   }
   setInterval(()=>{ if(guild) postParallel(guild); }, 1000*60*60*24);
-  // VOICE XP alle 60 Sekunden
   setInterval(async ()=>{
     try{
       if(!guild) return;
@@ -157,7 +154,6 @@ client.on('guildMemberAdd', async (member)=>{
     }
     let unv = member.guild.roles.cache.find(r=>r.name==="Unverified");
     if(unv) await member.roles.add(unv).catch(()=>{});
-    // DM Willkommen
     try{ await member.send({embeds:[nebulaEmbed({title:"👋 Willkommen bei NEBULA!", desc:"Geh auf den Server, lies #regeln, wähl deine Rollen in #verifizierung und klick Verifizieren. YOUR SPACE. YOUR PEOPLE. 💜"})]}).catch(()=>{}); }catch{}
     const wCh = member.guild.channels.cache.find(c=>c.name==="willkommen");
     if(wCh) wCh.send({embeds:[nebulaEmbed({color:COLORS.pink, title:`👋 Willkommen ${member.user.username}!`, desc:`Hey <@${member.id}>! Lies #regeln und verifizier dich in #verifizierung!`})]}).catch(()=>{});
@@ -166,7 +162,6 @@ client.on('guildMemberAdd', async (member)=>{
 
 client.on('messageCreate', async (msg)=>{
   if(msg.author.bot || !msg.guild) return;
-  // XP mit Cooldown 10 Sek
   const last = xpCooldown.get(msg.author.id) || 0;
   if(Date.now()-last > 10000){ xpCooldown.set(msg.author.id, Date.now()); await addXP(msg.author.id, Math.floor(Math.random()*11)+5, msg.channel); }
   const lower = msg.content.toLowerCase();
@@ -217,7 +212,7 @@ client.on('interactionCreate', async (interaction)=>{
         ]}).catch(()=>null);
         if(!ch) return interaction.reply({content:"Ticket konnte nicht erstellt werden.", ephemeral:true});
         const closeRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_close').setLabel('Ticket schließen').setStyle(ButtonStyle.Danger));
-        await ch.send({content:`<@${interaction.user.id}> <@&${guild.roles.cache.find(r=>r.name==="Supporter")?.id || guild.roles.cache.find(r=>r.name==="Mod")?.id || ''}>`, embeds:[nebulaEmbed({title:"🎫 Neues Ticket", desc:"Beschreib dein Problem. Ein Team-Mitglied meldet sich gleich.\n\nZum Schließen unten auf den Button klicken."})], components:[closeRow]}).catch(()=>{});
+        await ch.send({content:`<@${interaction.user.id}>`, embeds:[nebulaEmbed({title:"🎫 Neues Ticket", desc:"Beschreib dein Problem. Ein Team-Mitglied meldet sich gleich.\n\nZum Schließen unten auf den Button klicken."})], components:[closeRow]}).catch(()=>{});
         return interaction.reply({content:`✅ Ticket erstellt: ${ch}`, ephemeral:true});
       }
       if(interaction.customId === 'ticket_close'){
@@ -233,7 +228,6 @@ client.on('interactionCreate', async (interaction)=>{
     if(commandName === 'setup'){
       await interaction.deferReply({ephemeral:true});
       try{
-        // ROLLEN ERSTELLEN
         const mkRole = async (name, color, perms=[])=>{
           let r = guild.roles.cache.find(x=>x.name===name);
           if(!r) r = await guild.roles.create({name, color, permissions: perms}).catch(()=>null);
@@ -260,17 +254,14 @@ client.on('interactionCreate', async (interaction)=>{
         for(const n of INTEREST_ROLES) await mkRole(n, COLORS.violet);
         for(const n of PING_ROLES) await mkRole(n, 0x808080);
 
-        // EMOJIS - 50 versuchen, Fehler ignorieren
         try{
           for(const name of EMOJIS_50){
             if(guild.emojis.cache.find(e=>e.name===name)) continue;
-            // Nutze Twemoji Bild als Quelle
             const url = `https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2728.png`;
             await guild.emojis.create({attachment: url, name: name.slice(0,32)}).catch(()=>{});
           }
         }catch{}
 
-        // SOUNDBOARD - versuchen, Fehler ignorieren
         try{
           const rest = new REST({version:"10"}).setToken(process.env.DISCORD_TOKEN);
           for(const s of SOUNDS_8){
@@ -284,20 +275,20 @@ client.on('interactionCreate', async (interaction)=>{
           }
         }catch{}
 
-        // KATEGORIEN + CHANNELS
+        // KATEGORIEN + CHANNELS - MIT FIX: Channels werden in Kategorie geschoben
         const mkCat = async (name)=>{ let c = guild.channels.cache.find(x=>x.name===name && x.type===ChannelType.GuildCategory); if(!c) c = await guild.channels.create({name, type: ChannelType.GuildCategory}).catch(()=>null); return c; };
-        const mkCh = async (name, cat, topic, overwrites=[])=>{
+        const mkCh = async (name, catId, topic, overwrites=[])=>{
           let ch = guild.channels.cache.find(x=>x.name===name);
-          if(!ch) ch = await guild.channels.create({name, type: ChannelType.GuildText, parent: cat?.id, topic, permissionOverwrites: overwrites}).catch(()=>null);
+          if(!ch) ch = await guild.channels.create({name, type: ChannelType.GuildText, parent: catId, topic, permissionOverwrites: overwrites}).catch(()=>null);
+          else {
+            try { if(ch.parentId !== catId) await ch.setParent(catId).catch(()=>{}); } catch {}
+            try { if(overwrites.length) await ch.permissionOverwrites.set(overwrites).catch(()=>{}); } catch {}
+          }
           return ch;
         };
-        const mkVoice = async (name, cat)=>{ let ch = guild.channels.cache.find(x=>x.name===name); if(!ch) ch = await guild.channels.create({name, type: ChannelType.GuildVoice, parent: cat?.id}).catch(()=>null); return ch; };
+        const mkVoice = async (name, catId)=>{ let ch = guild.channels.cache.find(x=>x.name===name); if(!ch) ch = await guild.channels.create({name, type: ChannelType.GuildVoice, parent: catId}).catch(()=>null); else { try { if(ch.parentId !== catId) await ch.setParent(catId).catch(()=>{}); } catch {} } return ch; };
 
         const everyone = guild.roles.everyone;
-        const unverifiedOnly = [
-          {id: everyone.id, deny:[PermissionsBitField.Flags.ViewChannel]},
-          {id: unverifiedRole?.id, allow:[PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.ReadMessageHistory]},
-        ];
         const memberOnly = [
           {id: everyone.id, deny:[PermissionsBitField.Flags.ViewChannel]},
           {id: unverifiedRole?.id, deny:[PermissionsBitField.Flags.ViewChannel]},
@@ -317,7 +308,6 @@ client.on('interactionCreate', async (interaction)=>{
         const voiceCat = await mkCat("🔊 VOICE");
         const modCat = await mkCat("🛡️ MOD");
 
-        // INFO - Unverified sieht verifizierung, regeln, ankündigungen, ticket-panel
         const verifyCh = await mkCh("verifizierung", infoCat.id, "Verifiziere dich", [
           {id: everyone.id, deny:[PermissionsBitField.Flags.ViewChannel]},
           {id: unverifiedRole?.id, allow:[PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.ReadMessageHistory]},
@@ -376,7 +366,6 @@ client.on('interactionCreate', async (interaction)=>{
         const logsCh = await mkCh("logs", modCat.id, "Logs", [{id: everyone.id, deny:[PermissionsBitField.Flags.ViewChannel]}]);
         const modChatCh = await mkCh("mod-chat", modCat.id, "Mod Chat", [{id: everyone.id, deny:[PermissionsBitField.Flags.ViewChannel]}]);
 
-        // NACHRICHTEN IN ALLE KANÄLE
         const sendSafe = async (ch, obj)=>{ if(ch) await ch.send(obj).catch(()=>{}); };
         const verifyRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify').setLabel('Verifizieren').setStyle(ButtonStyle.Success).setEmoji('✦'));
         const roleRows = [];
@@ -415,14 +404,14 @@ client.on('interactionCreate', async (interaction)=>{
         await sendSafe(logsCh, {embeds:[nebulaEmbed({title:"🛡️ Logs", desc:"Hier kommen alle Warns, Bans, Meldungen und Joins an."})]});
         await sendSafe(modChatCh, {embeds:[nebulaEmbed({title:"🛡️ Mod-Chat", desc:"Nur für Team – hier wird besprochen, nicht in den Public-Channels."})]});
 
-        await interaction.editReply("✅ KOMPLETTES NEBULA Setup fertig! 25+ Channels, Rollen, Emojis, Soundboard, Tickets, Level-System, Bewerbungen – alles!");
+        await interaction.editReply("✅ KOMPLETTES NEBULA Setup fertig! Channels jetzt in Kategorien, Rollen, Emojis, Soundboard, Tickets, Level-System, Bewerbungen – alles!");
       }catch(e){ console.error(e); await interaction.editReply("Fehler beim Setup: "+e.message).catch(()=>{}); }
     }
     else if(commandName === 'verify-info'){ const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify').setLabel('Verifizieren').setStyle(ButtonStyle.Success).setEmoji('✦')); await interaction.reply({embeds:[verifEmbed()], components:[row]}); }
     else if(commandName === 'rollen'){ const rows=[]; for(let i=0;i<INTEREST_ROLES.length;i+=5){ const row=new ActionRowBuilder(); INTEREST_ROLES.slice(i,i+5).forEach(n=>row.addComponents(new ButtonBuilder().setCustomId('role_'+n).setLabel(n).setStyle(ButtonStyle.Primary))); rows.push(row);} await interaction.reply({embeds:[nebulaEmbed({title:"🎭 Interessenrollen", desc:"Klick um Rollen an/aus zu machen."})], components:rows, ephemeral:true}); }
     else if(commandName === 'hilfe'){ await interaction.reply({embeds:[nebulaEmbed({title:"✦ NEBULA Hilfe", desc:"**/setup** - Server KOMPLETT einrichten\n**/rollen** - Rollen wählen\n**/rank** - Dein Level\n**/leaderboard** - Top 10\n**/uprank / downrank / setrank** - Team-Ränge\n**/ticket-panel** - Ticket Panel\n**/serverinfo** - Infos\n**/frage / umfrage / event** - Community\n**/melden / warn / timeout / kick / ban** - Mod\n**/security** - Security Status"})], ephemeral:true}); }
     else if(commandName === 'serverinfo'){ await interaction.reply({embeds:[nebulaEmbed({title:`✦ ${guild.name}`, desc:`**Member:** ${guild.memberCount}\n**Channels:** ${guild.channels.cache.size}\n**Erstellt:** <t:${Math.floor(guild.createdTimestamp/1000)}:D>\n**Owner:** <@${guild.ownerId}>`})]}); }
-   else if(commandName === 'rank'){ const target = interaction.options.getUser('user') || interaction.user; const r = db.prepare("SELECT * FROM levels WHERE user_id=?").get(target.id) || {xp:0, level:1}; await interaction.reply({embeds:[nebulaEmbed({title:`⭐ ${target.username}`, desc:`**Level:** ${r.level}\n**XP:** ${r.xp} / ${xpForLevel(r.level+1)}\n\nSchreib + Voice = XP farmen!`})], ephemeral:true}); }
+    else if(commandName === 'rank'){ const target = interaction.options.getUser('user') || interaction.user; const r = db.prepare("SELECT * FROM levels WHERE user_id=?").get(target.id) || {xp:0, level:1}; await interaction.reply({embeds:[nebulaEmbed({title:`⭐ ${target.username}`, desc:`**Level:** ${r.level}\n**XP:** ${r.xp} / ${xpForLevel(r.level+1)}\n\nSchreib + Voice = XP farmen!`})], ephemeral:true}); }
     else if(commandName === 'leaderboard'){ const top = db.prepare("SELECT * FROM levels ORDER BY xp DESC LIMIT 10").all(); let txt = top.map((u,i)=>`**${i+1}.** <@${u.user_id}> – Level ${u.level} (${u.xp} XP)`).join("\n") || "Noch niemand."; await interaction.reply({embeds:[nebulaEmbed({title:"🏆 Leaderboard", desc: txt})]}); }
     else if(commandName === 'frage'){ const text = interaction.options.getString('text'); await interaction.reply({embeds:[nebulaEmbed({title:"❓ Frage", desc:`**${text}**\n\nVon ${interaction.user}`})]}); }
     else if(commandName === 'umfrage'){ const frage = interaction.options.getString('frage'); const opts = interaction.options.getString('optionen').split(',').map(s=>s.trim()).filter(Boolean).slice(0,5); await interaction.reply({embeds:[nebulaEmbed({title:`📊 ${frage}`, desc: opts.map((o,i)=>`${["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣"][i]} ${o}`).join("\n")})]}); const m = await interaction.fetchReply(); const emojis = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣"].slice(0, opts.length); for(const e of emojis) await m.react(e).catch(()=>{}); }
@@ -438,7 +427,7 @@ client.on('interactionCreate', async (interaction)=>{
       let currentIdx = -1; for(let i=0;i<TEAM_RANKS.length;i++){ if(m.roles.cache.find(r=>r.name===TEAM_RANKS[i])) currentIdx=i; }
       let newIdx = commandName==='uprank' ? currentIdx+1 : currentIdx-1;
       if(commandName==='uprank' && currentIdx===-1) newIdx=0;
-      if(newIdx<0) { // ganz entfernen
+      if(newIdx<0) {
         for(const n of TEAM_RANKS){ const r=guild.roles.cache.find(x=>x.name===n); if(r) await m.roles.remove(r).catch(()=>{}); }
         return interaction.reply({embeds:[nebulaEmbed({title:"⬇️ Downrank", desc:`${u} hat jetzt keine Team-Rolle mehr.`})]});
       }
