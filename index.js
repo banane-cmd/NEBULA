@@ -21,7 +21,6 @@ const PARALLEL_PROMPTS = [
   "Was wäre, wenn Memes plötzlich real werden?",
   "Was wäre, wenn du einen Tag unsichtbar wärst?",
   "Was wäre, wenn dein Leben gerade das Tutorial beendet hat?"
-  "Was Passiert Nach dem Tod?"
 ];
 const BAD_WORDS = ["hurensohn","bastard","wichser","fick dich","nigger","kys"];
 const db = new Database('nebula.db');
